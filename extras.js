@@ -132,12 +132,12 @@
   update();
   radar();
 })();
-
 // Screenshot Check
 (() => {
   const input = $('#file');
   input.accept = '.txt,.log,.env,.png,.jpg,.jpeg';
   input.parentElement.firstChild.textContent = 'File check (.txt, .log, .env, .png, .jpg) ';
+
   async function clean(file) {
     const img = await createImageBitmap(file);
     const scale = Math.min(3, 3000 / img.width);
@@ -150,9 +150,13 @@
     const px = g.getImageData(0, 0, c.width, c.height).data;
     let total = 0;
     for (let i = 0; i < px.length; i += 4) total += px[i];
-    if (total / (px.length / 4) < 120) { g.filter = 'invert(1)'; g.drawImage(c, 0, 0); }
+    if (total / (px.length / 4) < 120) {   // dark screenshot: invert it
+      g.filter = 'invert(1)';
+      g.drawImage(c, 0, 0);
+    }
     return c;
   }
+
   input.onchange = async () => {
     const f = input.files[0];
     if (!f) return;
@@ -170,18 +174,20 @@
         text = (await Tesseract.recognize(await clean(f), 'eng')).data.text;
       } else text = await f.text();
       prompt.value = text.slice(0, 5000);
-    } catch { prompt.value = 'Could not read that file.'; }
+    } catch {
+      prompt.value = 'Could not read that file.';
+    }
     prompt.oninput();
     input.value = '';
   };
 })();
-
 // Home page layout
 (() => {
   const home = $('#home'), hero = home.querySelector('.hero');
   const heading = text => [...home.querySelectorAll('h2')].find(h => h.textContent === text);
   const how = heading('How it works'), use = heading('How to use it');
   const steps = how.nextElementSibling, tools = use.nextElementSibling;
+
   hero.querySelector('p').remove();
   hero.insertAdjacentHTML('afterend', `<section class="why">
     <h2>Why Blurt?</h2>
@@ -191,6 +197,7 @@
   home.querySelector('.why').after(how, steps);
   heading('Privacy questions').before(use, tools);
   steps.className = tools.className = 'stack';
+
   document.head.insertAdjacentHTML('beforeend', `<style>
     #home .hero { min-height:88vh; }
     #home h2 { text-align:center; margin:100px 0 28px; }
@@ -203,124 +210,133 @@
     .reveal.seen { opacity:1; transform:none; }
     @media (prefers-reduced-motion:reduce) { .reveal { opacity:1; transform:none; transition:none; } }
   </style>`);
+
   const watcher = new IntersectionObserver(entries => entries.forEach(e => {
     if (e.isIntersecting) e.target.classList.add('seen');
   }), {threshold:.15});
-  home.querySelectorAll('.why, .stack .panel').forEach(box => { box.classList.add('reveal'); watcher.observe(box); });
+  home.querySelectorAll('.why, .stack .panel').forEach(box => {
+    box.classList.add('reveal');
+    watcher.observe(box);
+  });
 })();
-
-// Home page motion: each card itself turns into a falling glass cube, then into the next card
+// Zip layout for How it works, no live demo, normal FAQ
 (() => {
   const home = $('#home');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const heading = text => [...home.querySelectorAll('h2')].find(h => h.textContent === text);
-  const why = home.querySelector('.why');
-  why.classList.add('panel');
+
+  // 1. Remove "Try it right here"
+  const demo = heading('Try it right here');
+  if (demo) { demo.nextElementSibling.remove(); demo.remove(); }
+
+  // 2. FAQ back to normal
+  const qa = home.querySelector('.qa');
+  if (qa) {
+    [...qa.children].forEach(d => { d.open = false; d.querySelector('summary').onclick = null; qa.before(d); });
+    qa.remove();
+  }
+  home.querySelectorAll('details').forEach(d => { d.style.visibility = ''; d.classList.remove('reveal'); });
+
+  // 3. How it works as a zip
+  const zip = document.createElement('div');
+  zip.className = 'zip';
+  zip.innerHTML = '<canvas aria-hidden="true"></canvas>' + [
+    ['Spot', 'Risky parts get Blurt Lines as you type.'],
+    ['Score', 'Is it a Blurt? weighs the data and the destination.'],
+    ['Hush', 'Mask it in one click before you copy it.'],
+    ['Learn', 'Security sees the risk type, never your words.']
+  ].map(([t, d], i) => `<div class="zstep ${i % 2 ? 'right' : 'left'}"><b>0${i + 1}</b><h3>${t}</h3><p>${d}</p></div>`).join('');
+  heading('How it works').nextElementSibling.replaceWith(zip);
 
   document.head.insertAdjacentHTML('beforeend', `<style>
-    #home h2 { margin-top:55vh; }
-    #home .why { margin-top:40px; padding:36px; }
-    #home .why h2 { margin-top:0; }
-    .stage { position:fixed; inset:0; perspective:1200px; pointer-events:none; z-index:4; }
-    .cube { position:absolute; transform-style:preserve-3d; }
-    .face { position:absolute; left:0; top:0; box-sizing:border-box; border-radius:14px; }
-    .face > div { position:absolute; inset:0; margin:0; max-width:none; display:block; }
-    #space { position:fixed; inset:0; pointer-events:none; }
-    .word { display:inline-block; animation:pop .8s cubic-bezier(.2,1.6,.4,1) both; }
-    @keyframes pop { from { opacity:0; transform:translateY(60px) rotate(-8deg); } }
+    .zip { position:relative; height:860px; max-width:1100px; margin:auto; }
+    .zip canvas { position:absolute; inset:0; width:100%; height:100%; }
+    .zstep { position:absolute; width:25%; opacity:0; transition:opacity .35s, transform .6s cubic-bezier(.2,1.6,.4,1); }
+    .zstep.left { left:0; text-align:right; transform:translateX(130px) scale(.2) rotate(-12deg); }
+    .zstep.right { right:0; transform:translateX(-130px) scale(.2) rotate(12deg); }
+    .zstep.out { opacity:1; transform:none; }
+    .zstep b { font:700 76px/1 "Barlow Condensed", sans-serif; color:transparent; -webkit-text-stroke:2px var(--butter); }
+    .zstep h3 { font-size:46px; color:var(--butter); margin:6px 0; }
+    .zstep p { margin:0; font-size:18px; }
+    @media (max-width:700px) {
+      .zstep.left, .zstep.right { left:100px; right:0; width:auto; text-align:left; }
+      .zstep b { font-size:48px; }
+    }
   </style>`);
 
-  const steps = heading('How it works').nextElementSibling.children;
-  const tools = heading('How to use it').nextElementSibling.children;
-  const demo = heading('Try it right here').nextElementSibling.children;
-  const pairs = [
-    [why, steps[0]],
-    [steps[steps.length - 1], demo[0]],
-    [demo[1], tools[0]],
-    [tools[tools.length - 1], home.querySelector('details')]
-  ].map(([from, to]) => {
-    [from, to].forEach(card => card.classList.remove('reveal'));
-    home.insertAdjacentHTML('beforeend', `<div class="stage" hidden aria-hidden="true"><div class="cube">${'<div class="face"></div>'.repeat(6)}</div></div>`);
-    const stage = home.lastElementChild;
-    return {from, to, stage, cube:stage.firstElementChild, live:false};
-  });
+  const canvas = zip.querySelector('canvas'), g = canvas.getContext('2d');
+  const steps = [...zip.querySelectorAll('.zstep')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const place = el => {
-    let x = 0, y = 0;
-    for (let n = el; n; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-    return {x:x + el.offsetWidth / 2, y:y + el.offsetHeight / 2, w:el.offsetWidth, h:el.offsetHeight};
-  };
-  const copy = card => {
-    const wrap = document.createElement('div');
-    if (card.parentElement.classList.contains('stack')) wrap.className = 'stack';
-    const clone = card.cloneNode(true);
-    [clone, ...clone.querySelectorAll('[id]')].forEach(n => n.removeAttribute('id'));
-    Object.assign(clone.style, {width:card.offsetWidth + 'px', height:card.offsetHeight + 'px', margin:0, visibility:'visible'});
-    wrap.append(clone);
-    return wrap;
-  };
-  const clamp = v => Math.max(0, Math.min(1, v));
-  const ease = v => { v = clamp(v); return v * v * (3 - 2 * v); };
-  const mix = (a, b, t) => a + (b - a) * t;
+  function draw() {
+    const W = zip.clientWidth, H = zip.clientHeight;
+    if (!W) return;
+    const ratio = devicePixelRatio || 1;
+    canvas.width = W * ratio;
+    canvas.height = H * ratio;
+    g.scale(ratio, ratio);
 
-  function frame() {
-    for (const pair of pairs) {
-      const {from, to, stage, cube} = pair;
-      if (!home.classList.contains('on')) { stage.hidden = true; continue; }
-      const a = place(from), b = place(to), H = innerHeight;
-      const start = a.y - H * .45, end = b.y - H * .55;
-      const p = clamp((scrollY - start) / (end - start));
-      from.style.visibility = p > 0 ? 'hidden' : '';
-      to.style.visibility = p < 1 ? 'hidden' : '';
-      const live = p > 0 && p < 1;
-      stage.hidden = !live;
-      const faces = [...cube.children], front = faces[0];
-      if (live && !pair.live) front.replaceChildren(copy(from), copy(to));
-      pair.live = live;
-      if (!live) continue;
+    const small = innerWidth <= 700;
+    const pts = [0, 1, 2, 3].map(i => ({x: small ? (i % 2 ? 72 : 24) : W * (i % 2 ? .68 : .32), y: 70 + i * (H - 190) / 3}));
+    const legs = pts.slice(1).map((b, i) => {
+      const a = pts[i];
+      return {a, len:Math.hypot(b.x - a.x, b.y - a.y), angle:Math.atan2(b.y - a.y, b.x - a.x)};
+    });
+    const total = legs.reduce((s, l) => s + l.len, 0);
+    const at = d => {
+      for (const l of legs) {
+        if (d <= l.len || l === legs[legs.length - 1]) return {x:l.a.x + Math.cos(l.angle) * d, y:l.a.y + Math.sin(l.angle) * d, angle:l.angle};
+        d -= l.len;
+      }
+    };
 
-      const m = Math.min(ease(p / .3), ease((1 - p) / .3));   // 0 = card, 1 = cube
-      const side = Math.min(190, innerWidth * .4), own = p < .5 ? a : b;
-      const w = mix(own.w, side, m), h = mix(own.h, side, m), d = side * m;
-      const spin = ease((p - .15) / .7) * 360;
-      cube.style.left = mix(a.x, b.x, ease(p)) - scrollX + 'px';
-      cube.style.top = mix(H * .45, H * .55, p) + Math.sin(p * Math.PI) * H * .1 + 'px';
-      cube.style.transform = `rotateX(${spin}deg) rotateY(${spin}deg)`;
-      [[w, h, `translateZ(${d / 2}px)`], [w, h, `rotateY(180deg) translateZ(${d / 2}px)`],
-       [d, h, `rotateY(90deg) translateZ(${w / 2}px)`], [d, h, `rotateY(-90deg) translateZ(${w / 2}px)`],
-       [w, d, `rotateX(90deg) translateZ(${h / 2}px)`], [w, d, `rotateX(-90deg) translateZ(${h / 2}px)`]
-      ].forEach(([fw, fh, turn], i) => Object.assign(faces[i].style, {
-        width:fw + 'px', height:fh + 'px', marginLeft:-fw / 2 + 'px', marginTop:-fh / 2 + 'px', transform:turn,
-        border:`2px solid rgba(241,229,138,${m})`, background:`rgba(241,229,138,${m * .03})`,
-        boxShadow:`0 0 ${24 * m}px rgba(241,229,138,${m * .8}), inset 0 0 ${30 * m}px rgba(241,229,138,${m * .35})`
-      }));
-      const [first, second] = front.children;
-      first.style.opacity = 1 - ease(p / .2);
-      second.style.opacity = ease((p - .8) / .2);
+    const top = zip.getBoundingClientRect().top;
+    const p = calm ? 1 : Math.max(0, Math.min(1, (innerHeight * .75 - top) / (H * .85)));
+    const pull = p * total;
+
+    // teeth: joined ahead of the pull, open behind it
+    for (let d = 0, n = 0; d <= total; d += 9, n++) {
+      const t = at(d), open = d < pull ? Math.min(13, (pull - d) * .22) : 0;
+      g.save();
+      g.translate(t.x, t.y);
+      g.rotate(t.angle);
+      for (const side of [-1, 1]) {
+        g.fillStyle = '#4a4a3c';
+        g.fillRect(-5, side * (open + 9) - 3, 10, 6);
+        if (open || (n % 2 ? 1 : -1) === side) {
+          g.fillStyle = '#f1e58a';
+          g.fillRect(-3, open ? side * (open + 3) - 3 : side * 2 - 4, 6, open ? 6 : 8);
+        }
+      }
+      g.restore();
     }
-    requestAnimationFrame(frame);
+
+    // the zip pull
+    const z = at(pull);
+    g.save();
+    g.translate(z.x, z.y);
+    g.rotate(z.angle);
+    g.shadowColor = '#f1e58a';
+    g.shadowBlur = 18;
+    g.fillStyle = '#f1e58a';
+    g.beginPath();
+    g.moveTo(14, -7); g.lineTo(14, 7); g.lineTo(-12, 17); g.lineTo(-12, -17); g.closePath();
+    g.fill();
+    g.strokeStyle = '#f1e58a';
+    g.lineWidth = 4;
+    g.strokeRect(14, -5, 30, 10);
+    g.restore();
+
+    // steps pop out as the pull reaches each corner
+    let reached = 0;
+    steps.forEach((step, i) => {
+      step.style.top = pts[i].y - 60 + 'px';
+      step.classList.toggle('out', p > .02 && pull >= reached - 5);
+      if (legs[i]) reached += legs[i].len;
+    });
   }
-  frame();
 
-  // headline words pop up one by one
-  const title = home.querySelector('h1');
-  title.innerHTML = title.textContent.split(' ').map((word, i) =>
-    `<span class="word" style="animation-delay:${1.3 + i * .15}s">${word}</span>`).join(' ');
-
-  // background: faint glowing cube outlines drifting upward
-  document.body.insertAdjacentHTML('afterbegin', '<canvas id="space" aria-hidden="true"></canvas>');
-  const canvas = $('#space'), g = canvas.getContext('2d');
-  const dots = Array.from({length:30}, () => ({x:Math.random(), y:Math.random(), s:6 + Math.random() * 22}));
-  (function draw() {
-    if (canvas.width !== innerWidth || canvas.height !== innerHeight) { canvas.width = innerWidth; canvas.height = innerHeight; }
-    g.clearRect(0, 0, canvas.width, canvas.height);
-    for (const c of dots) {
-      c.y = c.y < -.05 ? 1.05 : c.y - c.s * .00002;
-      const x = c.x * canvas.width, y = c.y * canvas.height, o = c.s / 3;
-      g.strokeStyle = 'rgba(241,229,138,.14)';
-      g.strokeRect(x, y, c.s, c.s);
-      g.strokeRect(x + o, y - o, c.s, c.s);
-    }
-    requestAnimationFrame(draw);
-  })();
+  addEventListener('scroll', draw, {passive:true});
+  addEventListener('resize', draw);
+  addEventListener('hashchange', () => setTimeout(draw, 50));
+  draw();
 })();
