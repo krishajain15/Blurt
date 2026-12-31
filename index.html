@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blurt: think before you Blurt</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="extras.css">
+</head>
+<body>
+<div class="wipe">Blurt</div>
+<svg class="ribbon" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+  <path d="M-50 480C300 520 420 80 720 200S1050 420 1260 90" stroke="#f1e58a" stroke-width="70"/>
+  <path d="M-50 500C320 500 460 140 730 240S1060 400 1260 140" stroke="#9db8ff" stroke-width="30"/>
+  <path d="M-50 450C280 500 430 60 710 170S1040 390 1260 60" stroke="#fff" stroke-width="8"/>
+</svg>
+<nav>
+  <a href="#home" class="logo">Blurt</a>
+  <a href="#check">Blurt Check</a>
+  <a href="#radar">Blurt Radar</a>
+  <a href="#passport">Tool Passport</a>
+</nav>
+
+<main id="home">
+  <div class="two hero">
+    <div>
+      <h1>Think before you Blurt.</h1>
+      <p>People paste passwords, customer details and unreleased plans into AI tools without meaning any harm. Blurt spots them before they leave, and tells the security team what matters without showing them your words.</p>
+      <a class="btn" href="#check">Check a prompt</a>
+      <a class="btn ghost" href="#radar">Open Blurt Radar</a>
+    </div>
+    <div class="panel sample">
+      “Fix this bug for <u class="low">priya@acme.test</u>, the <u class="high">password is Tiger#42</u>, before <u class="low">Project Falcon</u> ships.”
+      <small><u class="high">Red: serious</u> &nbsp; <u class="low">Yellow: lesser risk</u></small>
+    </div>
+  </div>
+  <h2>How to use it</h2>
+  <div class="three">
+    <div class="panel"><h3>Blurt Check</h3><p>Pick where you’re sending, then type or paste. Hover a Blurt Line to see why. Press <b>Hush it</b> to mask, then <b>Copy Hushed</b>.</p></div>
+    <div class="panel"><h3>Blurt Radar</h3><p>For Security. Findings are ranked from most to least urgent. Click one to see the <b>Next Move</b>.</p></div>
+    <div class="panel"><h3>Tool Passport</h3><p>Choose an AI tool to see how it handles data, with sources and the date checked.</p></div>
+  </div>
+  <p class="note">Prototype with made-up data. Don’t paste real secrets.</p>
+</main>
+
+<main id="check">
+  <h2>Blurt Check</h2>
+  <div class="two">
+    <div>
+      <label>Sending To <select id="tool"></select></label>
+      <label>Why This Tool? <select id="why"><option>Not said</option><option>Better at code</option><option>Better at writing</option><option>Faster</option><option>Approved tool can’t do it</option></select></label>
+      <div class="editor">
+        <div id="mirror" aria-hidden="true"></div>
+        <textarea id="prompt" spellcheck="false" aria-label="Your prompt" placeholder="Type or paste your prompt"></textarea>
+      </div>
+      <div id="tip" hidden></div>
+      <p>Try a Blurt: <button class="chip" data-demo="0">Login bug</button> <button class="chip" data-demo="1">Customer email</button> <button class="chip" data-demo="2">Harmless</button></p>
+    </div>
+    <div class="panel">
+      <h3>Send Signal: <span id="signal"></span></h3>
+      <ul id="reasons"></ul>
+      <p id="spot"></p>
+      <button class="btn" id="hush">Hush it</button>
+      <button class="btn ghost" id="copy">Copy Hushed</button>
+      <button class="btn ghost" id="send">Send Anyway</button>
+      <p id="status" role="status"></p>
+      <div id="versus"></div>
+      <h3>Blurted</h3>
+      <small>This is all Security sees.</small>
+      <pre id="blurted"></pre>
+    </div>
+  </div>
+</main>
+
+<main id="radar">
+  <h2>Blurt Radar</h2>
+  <h3>Risk Pulse</h3>
+  <div class="three" id="pulse"></div>
+  <div class="two">
+    <div>
+      <h3>Priority Queue</h3>
+      <select id="filter" aria-label="Filter by severity"><option>All</option><option>Critical</option><option>Medium</option><option>Low</option></select>
+      <div id="queue"></div>
+    </div>
+    <div>
+      <div class="panel" id="move">Select a finding to see the Next Move.</div>
+      <h3>Demand Signals</h3>
+      <div class="panel" id="demand"></div>
+    </div>
+  </div>
+</main>
+
+<main id="passport">
+  <h2>Tool Passport</h2>
+  <p>Sample policies for fictional tools. Live sources will come from Tavily.</p>
+  <div class="three" id="passports"></div>
+</main>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+<script src="passport.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>
